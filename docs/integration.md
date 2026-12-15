@@ -85,7 +85,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: najeebulhussan/ai-endpoint-sec-gate
-          ref: 6042324c291b4e5b6b274939a4e5aea9cea01029
+          ref: fd76c801545149afb99811617c8a6ba68c1c61eb
           path: .ci/gate
           persist-credentials: false
       - name: Collect synthetic observations

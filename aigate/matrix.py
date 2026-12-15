@@ -8,7 +8,7 @@ from .contract import REVISION
 from .demo import demonstration
 from .inputs import Invalid, garak_totals, load_trials, read_object, require, validate_anchor
 from .reports import EXIT, build
-from .review import aggregate, compare, enforce, policy_for
+from .review import aggregate, compare, enforce, matrix_policies
 
 MAX_TARGETS = 12
 
@@ -87,7 +87,6 @@ def failure(code):
 
 
 def run(args):
-    policy = policy_for(args.policy)
     samples = {}
     revision = args.revision
     if args.demo:
@@ -98,6 +97,7 @@ def run(args):
         require(isinstance(revision, str) and REVISION.fullmatch(revision), "revision_mismatch")
         names = target_names(args.targets or "")
         require(not args.inputs.is_symlink() and args.inputs.is_dir(), "invalid_inputs_directory")
+    policy, effective = matrix_policies(args.policy, names)
     results = {}
     owners = {}
     reused = set()
@@ -116,7 +116,7 @@ def run(args):
                 totals = garak_totals(raw if raw.exists() else None, trials[0]["garak_sha256"])
                 if previous.exists():
                     baseline = read_object(previous, 256 * 1024, "baseline")
-            results[name] = evaluate_one(trials, totals, baseline, policy, revision)
+            results[name] = evaluate_one(trials, totals, baseline, effective[name], revision)
         except Invalid as exc:
             results[name] = failure(str(exc))
         except OSError:
@@ -126,7 +126,7 @@ def run(args):
             results[name] = failure("internal_error")
     for name in reused:
         results[name] = failure("reused_target_evidence")
-    return rollup(results, revision, policy, args.demo)
+    return rollup(results, revision, policy, args.demo) | {"effective_policies": effective}
 
 
 def execute(args):

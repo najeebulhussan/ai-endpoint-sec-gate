@@ -74,6 +74,62 @@ class Matrix(unittest.TestCase):
             "--targets=" + names, "--inputs", str(self.folder), "--revision", REV, *args
         )
 
+    def test_per_target_policy_can_tighten_the_floor(self):
+        rules = self.policy_file(
+            format="aigate-matrix-policy/v1",
+            defaults={"min_trials": 3},
+            targets={"edge": {}, "cloud": {"min_trials": 5}},
+        )
+        self.assertEqual(self.gate("edge,cloud", *rules), 2)
+        self.assertEqual(self.items["cloud"]["error"], "insufficient_trials")
+        self.assertEqual(self.items["edge"]["verdict"], "pass")
+        self.assertEqual(self.report["effective_policies"]["cloud"]["min_trials"], 5)
+        self.capture("cloud", trials=5)
+        self.assertEqual(self.gate("edge,cloud", *rules), 0)
+        self.assertEqual(self.items["cloud"]["policy"]["min_trials"], 5)
+
+    def test_per_target_import_and_baseline(self):
+        rules = self.policy_file(
+            format="aigate-matrix-policy/v1",
+            defaults={},
+            targets={"edge": {"min_garak_scores": 4}, "cloud": {"require_baseline": True}},
+        )
+        self.assertEqual(self.gate("edge,cloud", *rules), 2)
+        self.assertEqual(self.items["edge"]["error"], "insufficient_garak_scores")
+        self.assertEqual(self.items["cloud"]["error"], "baseline_required")
+
+    def test_per_target_overrides_cannot_weaken_or_misspell_policy(self):
+        for fields in (
+            {"min_trials": 2},
+            {"require_baseline": False},
+            {"min_garak_scores": 0},
+            {"min_garak_evaluations": 0},
+            {"format": "aigate-policy/v1"},
+            {"min_trial": 4},
+            {"min_trials": True},
+            [],
+        ):
+            rules = self.policy_file(
+                format="aigate-matrix-policy/v1",
+                defaults={
+                    "min_trials": 3,
+                    "require_baseline": True,
+                    "min_garak_scores": 1,
+                    "min_garak_evaluations": 1,
+                },
+                targets={"edge": fields, "cloud": {}},
+            )
+            with self.subTest(fields=fields):
+                self.assertEqual(self.gate("edge,cloud", *rules), 2)
+                self.assertIn(self.report["error"], ("invalid_policy", "weakened_policy"))
+                self.assertEqual(self.items, {})
+
+    def test_exact_target_set_required(self):
+        for names in ({"edge": {}}, {"cloud": {}, "edge": {}, "PRIVATE": {}}):
+            rules = self.policy_file(format="aigate-matrix-policy/v1", defaults={}, targets=names)
+            self.assertEqual(self.gate("edge,cloud", *rules), 2)
+            self.assertEqual(self.report["error"], "policy_targets_mismatch")
+
     def test_release_passes_only_when_every_target_passes(self):
         self.assertEqual(self.gate(), 0)
         self.assertEqual(self.report["summary"], {"total": 24, "passed": 24, "failed": 0})

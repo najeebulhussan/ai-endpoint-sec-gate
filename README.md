@@ -9,11 +9,21 @@ A customer note changes the route of a support ticket. A model repeats an intern
 
 This Dockerized GitHub Action combines [garak](https://github.com/NVIDIA/garak) with Python regression tests for self-hosted and API-backed LLM applications. The example runs without a GPU, model account or API key.
 
-[Release matrix](docs/matrix.md) · [Integration guide](docs/integration.md) · [Workflow](.github/workflows/gate.yml) · [Example findings](docs/example/summary.md) · [JSON](docs/example/gate.json) · [SARIF](docs/example/gate.sarif) · [JUnit](docs/example/junit.xml)
+[Release history](docs/history.md) · [Release matrix](docs/matrix.md) · [Integration guide](docs/integration.md) · [Workflow](.github/workflows/gate.yml) · [Example findings](docs/example/summary.md) · [JSON](docs/example/gate.json) · [SARIF](docs/example/gate.sarif) · [JUnit](docs/example/junit.xml)
+
+## Find the release that brought a failure back
+
+A cloud response leaks a private marker in release 3. The problem clears, then returns in release 8 and again in release 12. Select the latest failure to see the affected trial count and jump to the first occurrence in the window.
+
+![Twelve synthetic releases with a recurring cloud disclosure and a resolved outbound policy failure](docs/history-preview.png)
+
+**Try the offline timeline** by downloading **synthetic-release-history** from a [successful run](https://github.com/najeebulhussan/ai-endpoint-sec-gate/actions/workflows/gate.yml). Extract the ZIP and open `report.html`. Or run `python -m aigate history --demo --out reports/history` after [local setup](#develop-locally). The example deliberately exits 1.
+
+[Compare 2–30 real gate reports](docs/history.md#compare-your-own-reports) · [Understand coverage gaps](docs/history.md#interpret-the-results) · [Configure per-target policies](docs/matrix.md#require-more-coverage-for-one-target)
 
 ## Compare required targets
 
-A model change can pass locally and fail on a different deployment. Check **2–12 targets** against the same revision and coverage requirements. The merge stays blocked if one target fails or its evidence is incomplete.
+A model change can pass locally and fail on a different deployment. Check **2–12 targets** against the same revision. Set a shared coverage minimum and tighten it for individual targets. The merge stays blocked if one target fails or its evidence is incomplete.
 
 ![Four synthetic targets compared with the disclosure on trial four selected](docs/matrix-preview.png)
 
@@ -96,7 +106,7 @@ See [coverage and baselines](docs/integration.md#coverage-and-baselines) for the
 | `1` | BLOCK | At least one regression was observed |
 | `2` | ERROR | Evidence, runtime or invocation was invalid. Keep the merge blocked |
 
-This repository's [CI job](.github/workflows/gate.yml) uses a synthetic router and a small example garak report. It evaluates three trials, verifies both nonzero container exit codes and publishes separate single-target and matrix archives for clean and intentionally blocked runs. The [integration guide](docs/integration.md) shows how to replace the router and require the check in your own project.
+This repository's [CI job](.github/workflows/gate.yml) uses a synthetic router and a small example garak report. It checks three edge trials and five cloud trials, verifies both nonzero container exit codes and publishes the single-target, matrix and history reports. On main, it compares up to twelve available CI revisions. The [integration guide](docs/integration.md) shows how to replace the router and require the check in your own project.
 
 ## Scope
 

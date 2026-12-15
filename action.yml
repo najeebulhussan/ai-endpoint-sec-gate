@@ -13,7 +13,7 @@ inputs:
     required: false
     default: ''
   policy:
-    description: Optional path to an aigate-policy/v1 coverage policy
+    description: Optional shared coverage policy or per-target matrix policy
     required: false
     default: ''
   baseline:

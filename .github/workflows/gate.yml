@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   gate:
@@ -53,7 +54,9 @@ jobs:
       - name: Capture independent target fixtures
         run: |
           for target in edge cloud; do
-            python -m examples.collect --revision "$GITHUB_SHA" --trials 3 \
+            trials=3
+            if [[ "$target" == cloud ]]; then trials=5; fi
+            python -m examples.collect --revision "$GITHUB_SHA" --trials "$trials" \
               --out "$RUNNER_TEMP/targets/$target.json"
           done
       - name: Require both release targets
@@ -62,7 +65,7 @@ jobs:
         with:
           evidence: ${{ runner.temp }}/targets
           matrix-targets: edge,cloud
-          policy: examples/matrix-policy.json
+          policy: examples/target-policy.json
           anchor: examples/collect.py
       - name: Verify matrix decision
         env:
@@ -72,7 +75,7 @@ jobs:
         run: |
           test "$BLOCKED" = 0
           test "$INCOMPLETE" = 0
-          jq -e '.target_counts.pass == 2 and .summary.passed == 24' "$OUT/gate.json"
+          jq -e '.target_counts.pass == 2 and .summary.passed == 24 and .targets.cloud.policy.min_trials == 5 and .targets.edge.trials == 3' "$OUT/gate.json"
       - name: Archive the release matrix
         if: always() && steps.matrix_gate.outputs.directory != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -108,6 +111,15 @@ jobs:
             -v "$RUNNER_TEMP/matrix-demo:/reports" gate-contract matrix --demo || code=$?
           test "$code" = 1
           jq -e '.target_counts.block == 3 and .summary.failed == 4' "$RUNNER_TEMP/matrix-demo/gate.json"
+          mkdir "$RUNNER_TEMP/history-demo"
+          code=0
+          docker run --rm --network none --read-only --cap-drop ALL \
+            --user "$(id -u):$(id -g)" --tmpfs /tmp:rw,noexec,nosuid,mode=1777 \
+            -v "$RUNNER_TEMP/history-demo:/reports" gate-contract history --demo || code=$?
+          test "$code" = 1
+          jq -e '.verdict == "block" and .summary.returned == 2 and .summary.fixed == 1 and (.releases | length) == 12' \
+            "$RUNNER_TEMP/history-demo/history.json"
+          test "$(wc -l < "$RUNNER_TEMP/history-demo/checks.csv")" = 577
           assert_exit 2 check --revision "$GITHUB_SHA" --evidence /missing.json
       - name: Archive sanitized reports
         if: always() && steps.gate.outputs.directory != ''
@@ -135,5 +147,31 @@ jobs:
         with:
           name: synthetic-release-matrix
           path: ${{ runner.temp }}/matrix-demo/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Archive the synthetic history
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: synthetic-release-history
+          path: ${{ runner.temp }}/history-demo/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Compare recent main releases
+        if: "!cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.matrix_gate.outputs.directory != ''"
+        id: history
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURRENT: ${{ steps.matrix_gate.outputs.directory }}
+        run: python -m scripts.release_history
+      - name: Archive observed release history
+        if: "!cancelled() && steps.history.outputs.ready == 'true'"
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-history
+          path: ${{ runner.temp }}/release-history/
           if-no-files-found: error
           retention-days: 7

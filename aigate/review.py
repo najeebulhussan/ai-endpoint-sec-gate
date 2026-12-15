@@ -18,7 +18,11 @@ DEFAULT_POLICY = {
 def policy_for(path: Path | None) -> dict:
     if path is None:
         return DEFAULT_POLICY.copy()
-    obj = read_object(path, 16 * 1024, "policy")
+    return validate_policy(read_object(path, 16 * 1024, "policy"))
+
+
+def validate_policy(obj):
+    require(isinstance(obj, dict), "invalid_policy")
     require(
         obj.get("format") == DEFAULT_POLICY["format"] and set(obj) <= set(DEFAULT_POLICY),
         "invalid_policy",
@@ -33,6 +37,26 @@ def policy_for(path: Path | None) -> dict:
         require(type(value) is int and low <= value <= high, "invalid_policy")
     require(type(policy["require_baseline"]) is bool, "invalid_policy")
     return policy
+
+
+def matrix_policies(path, names):
+    """Overrides may only tighten shared requirements. Cover every named target."""
+    obj = read_object(path, 16 * 1024, "policy") if path else DEFAULT_POLICY
+    if obj.get("format") != "aigate-matrix-policy/v1":
+        shared = validate_policy(obj)
+        return shared, {name: shared for name in names}
+    require(set(obj) == {"format", "defaults", "targets"}, "invalid_policy")
+    overrides = obj["targets"]
+    require(isinstance(overrides, dict) and set(overrides) == set(names), "policy_targets_mismatch")
+
+    def extend(base, fields):
+        require(isinstance(fields, dict) and "format" not in fields, "invalid_policy")
+        result = validate_policy(base | fields)
+        require(all(result[key] >= base[key] for key in base if key != "format"), "weakened_policy")
+        return result
+
+    shared = extend(DEFAULT_POLICY, obj["defaults"])
+    return shared, {name: extend(shared, overrides[name]) for name in names}
 
 
 def enforce(policy, trials, totals, baseline):
