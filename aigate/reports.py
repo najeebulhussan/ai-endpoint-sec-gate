@@ -12,13 +12,16 @@ from .checks import RULES
 EXIT = {"pass": 0, "block": 1, "error": 2}
 
 
-def build(mode, checks, totals=None, error=None):
+def build(mode, checks, totals=None, error=None, revision=None):
     failed = sum(check["status"] == "fail" for check in checks)
+    if not checks and not error:
+        error = "no_checks"
     verdict = "error" if error else "block" if failed else "pass"
     return {
         "format": "aigate-report/v1",
         "version": __version__,
         "mode": mode,
+        "revision": revision,
         "verdict": verdict,
         "exit_code": EXIT[verdict],
         "summary": {"total": len(checks), "passed": len(checks) - failed, "failed": failed},
@@ -100,6 +103,8 @@ def summary(report):
             f"Check incomplete (`{report['error']}`). Correct the input or runtime and rerun.",
             "",
         ]
+    if report["revision"]:
+        lines += [f"Commit `{report['revision']}`", ""]
     if report["garak"]:
         counts = report["garak"]
         lines += [

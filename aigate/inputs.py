@@ -99,6 +99,7 @@ def garak_totals(path: Path | None, expected: str | None) -> dict | None:
     digest = hashlib.sha256()
     run = None
     complete = False
+    setup_seen = False
     counts = {"evaluations": 0, "passed": 0, "total": 0}
     size = 0
     limit = 4 * 1024 * 1024
@@ -115,6 +116,8 @@ def garak_totals(path: Path | None, expected: str | None) -> dict | None:
                 continue
             require(not complete, "garak_trailing_data")
             if kind == "start_run setup" and run is None:
+                require(not setup_seen, "garak_invalid_run")
+                setup_seen = True
                 continue
             if kind == "init":
                 require(

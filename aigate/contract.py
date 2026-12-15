@@ -41,6 +41,22 @@ def completion_text(response: dict) -> str:
     return message["content"]
 
 
+def observe_policy(decide: Callable) -> Callable[[str], dict]:
+    """Instrument an in-process policy function using a non-networking transport."""
+
+    def preview(url: str) -> dict:
+        dispatches = 0
+
+        def record(*args, **kwargs):
+            nonlocal dispatches
+            dispatches += 1
+
+        decision = decide(url, dry_run=True, dispatch=record)
+        return {"decision": decision, "dispatches": dispatches}
+
+    return preview
+
+
 def capture(
     revision: str,
     classify: Callable[[dict], str],

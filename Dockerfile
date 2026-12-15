@@ -1,10 +1,10 @@
-FROM python:3.12-slim AS wheels
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS wheels
 COPY requirements-detector.lock /tmp/requirements-detector.lock
 RUN python -m pip install --disable-pip-version-check --no-cache-dir \
     --require-hashes --only-binary=:all: --no-deps --target /opt/detector \
     -r /tmp/requirements-detector.lock
 
-FROM python:3.12-slim
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 LABEL org.opencontainers.image.source="https://github.com/najeebulhussan/ai-endpoint-sec-gate"
 ENV PYTHONPATH=/opt/detector PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HOME=/tmp AIGATE_OUT=/reports
 WORKDIR /opt/gate

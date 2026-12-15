@@ -30,6 +30,7 @@ runs:
         set -euo pipefail
         directory="$(mktemp -d "$RUNNER_TEMP/aigate.XXXXXXXX")"
         mkdir "$directory/in" "$directory/out"
+        trap 'rm -f -- "$directory/in/evidence.json" "$directory/in/garak.jsonl"' EXIT
         echo "directory=$directory/out" >> "$GITHUB_OUTPUT"
         args=(check --revision "$GITHUB_SHA" --evidence /in/evidence.json --out /out)
         if [[ -f "$EVIDENCE_FILE" ]]; then

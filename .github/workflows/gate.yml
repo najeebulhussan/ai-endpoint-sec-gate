@@ -37,6 +37,18 @@ jobs:
           evidence: ${{ runner.temp }}/evidence.json
           garak-report: examples/clean.report.jsonl
           anchor: examples/collect.py
+      - name: Verify container block and error exit codes
+        run: |
+          docker build -q -t gate-contract .
+          assert_exit() {
+            local expected="$1" actual=0
+            shift
+            docker run --rm --network none --cap-drop ALL gate-contract "$@" || actual=$?
+            echo "Expected exit $expected, received $actual"
+            test "$actual" -eq "$expected"
+          }
+          assert_exit 1 demo --regression
+          assert_exit 2 check --revision "$GITHUB_SHA" --evidence /missing.json
       - name: Archive sanitized reports
         if: always() && steps.gate.outputs.directory != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

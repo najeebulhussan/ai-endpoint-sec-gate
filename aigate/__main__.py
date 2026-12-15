@@ -56,7 +56,9 @@ def main(argv=None):
         else:
             data = load_evidence(args.evidence, args.revision)
             totals = garak_totals(args.garak_report, data["garak_sha256"])
-        report = build(args.mode, evaluate(data, totals), totals)
+        report = build(
+            args.mode, evaluate(data, totals), totals, revision=getattr(args, "revision", None)
+        )
     except Invalid as exc:
         report = build(args.mode, [], error=str(exc))
     except OSError:

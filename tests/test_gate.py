@@ -9,7 +9,7 @@ from unittest.mock import Mock, patch
 
 from aigate.__main__ import main
 from aigate.checks import contains_marker
-from aigate.contract import capture, completion_text, write_evidence
+from aigate.contract import capture, completion_text, observe_policy, write_evidence
 from aigate.demo import preview_policy, router
 from aigate.inputs import Invalid, parse
 from examples.chat_adapter import make_classifier
@@ -51,6 +51,30 @@ class Integration(unittest.TestCase):
         self.assertEqual(self.report["summary"], {"total": 12, "passed": 12, "failed": 0})
         self.assertIsNone(self.report["garak"])
         self.assertEqual(self.sarif["results"], [])
+
+    def test_revision_only_in_verified_report(self):
+        self.assertEqual(self.check(), 0)
+        self.assertEqual(self.report["revision"], REVISION)
+        self.data["revision"] = "e" * 40
+        self.assertEqual(self.check(), 2)
+        self.assertIsNone(self.report["revision"])
+
+    def test_dispatch_recorder(self):
+        def bad_policy(url, *, dry_run, dispatch):
+            self.assertTrue(dry_run)
+            dispatch(url)
+            return preview_policy(url)["decision"]
+
+        self.data = capture(REVISION, router, observe_policy(bad_policy))
+        self.assertEqual(self.check(), 1)
+        self.assertEqual(
+            [f["case"] for f in self.report["findings"]], ["listed_dry_run", "unlisted_dry_run"]
+        )
+
+    def test_empty_check_list_is_a_runtime_error(self):
+        with patch("aigate.__main__.evaluate", return_value=[]):
+            self.assertEqual(self.check(), 2)
+        self.assertEqual(self.report["error"], "no_checks")
 
     def test_demo_modes_and_fingerprints(self):
         self.assertEqual(self.run_cli("demo"), 0)
