@@ -43,6 +43,38 @@ python -m aigate matrix --inputs "$work" --targets edge,cloud --revision "$rev" 
 
 Expect 24 passed checks. The [example policy](../examples/matrix-policy.json) requires at least three trials per target. Check identities count once per target even when repeated.
 
+## Require more coverage for one target
+
+The [per-target policy](../examples/target-policy.json) sets a common floor of three trials and requires five for cloud. The workflow exercises this policy. Each required alias must appear exactly once. An empty object inherits all shared settings.
+
+```json
+{
+  "format": "aigate-matrix-policy/v1",
+  "defaults": {"min_trials": 3},
+  "targets": {
+    "edge": {},
+    "cloud": {"min_trials": 5}
+  }
+}
+```
+
+Use a new, empty capture directory for this example.
+
+```sh
+work="$(mktemp -d)"
+rev="$(git rev-parse HEAD)"
+python -m examples.collect --revision "$rev" --trials 3 --out "$work/edge.json"
+python -m examples.collect --revision "$rev" --trials 5 --out "$work/cloud.json"
+python -m aigate matrix --targets edge,cloud --inputs "$work" --revision "$rev" \
+  --policy examples/target-policy.json --out reports/targets
+```
+
+Apply the same four [coverage settings](integration.md) in `defaults` and each target entry. Overrides can increase any minimum or require a baseline. Lowering a shared minimum or disabling a required baseline returns 2. Omitting a target or naming an extra target also returns 2. Each target still needs its own evidence.
+
+The root `policy` records the common settings. `effective_policies` shows every target's requirements, including targets that failed validation. Individual completed reports carry the effective policy. Existing shared `aigate-policy/v1` files remain supported.
+
+Save `gate.json` for the [release history](history.md) view. Use the same public aliases on subsequent revisions.
+
 ## Supply your own captures
 
 Use the [collection hooks](integration.md#use-your-application) separately for each target. Supply a dedicated private directory and a trusted, comma-separated list of 2–12 unique aliases. Choose public aliases starting with a lowercase ASCII letter, followed by lowercase letters, digits or hyphens. Each may be up to 32 characters. Spaces and path components are invalid.
