@@ -5,7 +5,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import __version__, matrix
+from . import __version__, history, matrix
 from .demo import demonstration, review_demo
 from .inputs import (
     Invalid,
@@ -52,15 +52,30 @@ def parser():
         "--targets", help="Required comma-separated public aliases, e.g. studio,edge"
     )
     multi.add_argument("--revision", help="Expected commit SHA shared by all targets")
-    for cmd in (demo, check, multi):
+    trend = modes.add_parser(
+        "history", help="Trace checks across ordered release reports", allow_abbrev=False
+    )
+    history_source = trend.add_mutually_exclusive_group(required=True)
+    history_source.add_argument(
+        "--demo", action="store_true", help="Explore twelve synthetic releases"
+    )
+    history_source.add_argument(
+        "--reports", type=Path, nargs="+", help="2–30 gate.json files, oldest first"
+    )
+    trend.add_argument("--expect-revision", help="Require this full SHA for the latest report")
+    for cmd in (demo, check, multi, trend):
         cmd.add_argument(
             "--out",
             type=Path,
             default=Path(os.environ.get("AIGATE_OUT", "reports")),
             help="Dedicated report directory",
         )
+        if cmd is trend:
+            continue
         cmd.add_argument(
-            "--policy", type=Path, help="Coverage requirements in aigate-policy/v1 JSON"
+            "--policy",
+            type=Path,
+            help="Coverage policy JSON. Matrix also accepts aigate-matrix-policy/v1",
         )
         if cmd is not multi:
             cmd.add_argument(
@@ -72,6 +87,8 @@ def parser():
 
 def main(argv=None):
     args = parser().parse_args(argv)
+    if args.mode == "history":
+        return history.execute(args)
     if args.mode == "matrix":
         return matrix.execute(args)
     anchor = None

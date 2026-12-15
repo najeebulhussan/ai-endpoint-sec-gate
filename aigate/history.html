@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-@@HASH@@'; base-uri 'none'; form-action 'none'">
+<title>Release history · AI Endpoint Gate</title>
+<style>
+:root{--ink:#11263c;--muted:#53667b;--line:#dfe6ee;--sea:#007a6b;--red:#b22944;--mono:ui-monospace,"Cascadia Code",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:#f3f6fa;font:14px/1.5 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,select{color:inherit;cursor:pointer;font:inherit;border:0;background:transparent;padding:0;font-weight:600;font-size:13px}
+button:hover{filter:brightness(.94)}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #2a6bff;outline-offset:2px}
+button[disabled]{opacity:.45;cursor:default}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{letter-spacing:-.035em;line-height:1.16}
+h1{font-size:clamp(32px,3.25vw,46px);margin:7px 0}
+h2{font-size:20px}h3{font-size:22px}
+.wrap{max-width:1440px;width:92%;margin:auto}
+header{background:#102437;color:white}
+nav,.brand,.tools,.action,.between,.controls,.intro,.metrics,.legend,.facts,.end{display:flex;align-items:center;gap:10px}
+nav,.between,.intro,.end{justify-content:space-between}
+nav{padding:16px 0}
+.brand{font-size:18px;font-weight:700;letter-spacing:-.55px}
+.brand span{font-size:14px;font-weight:400;letter-spacing:0;color:#c1ceda;border-left:1px solid #405266;padding-left:19px;margin-left:7px}
+.action{padding:10px 15px;border-radius:9px;background:#ffffff12;box-shadow:inset 0 0 0 1px #ffffff29}
+.strong{background:#fff;color:var(--ink)}
+main{padding:30px 0 20px}
+.intro{padding:0 0 26px;gap:24px}
+.kicker,.slug,code,.head,.num,.tiny{font-family:var(--mono)}
+.kicker{overflow-wrap:anywhere;min-width:0;font-size:11px;text-transform:uppercase;color:var(--muted);letter-spacing:1.2px;font-weight:700}
+.dot{width:7px;height:7px;border-radius:50%;background:#0a9f8c;display:inline-block;margin-right:8px}
+#context{font-size:14px;color:var(--muted)}
+.metrics{gap:0}
+.metric{display:flex;flex-direction:column;min-width:109px;border-left:1px solid #d6e1e9;padding:0 22px}
+.metric b{font-size:34px;line-height:1.15;letter-spacing:-1.4px;font-variant-numeric:tabular-nums}
+.metric span{font-size:13px;color:var(--muted);margin-top:5px}
+.metric:first-child b,.block{color:var(--red)}
+.metric:nth-child(3) b,.pass{color:var(--sea)}
+.pill{border-radius:6px;background:#ebf0f6;display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:1.4;font-weight:650;padding:4px 9px;text-transform:capitalize;white-space:nowrap}
+.pill.block,.new,.returned{background:#ffeaee;color:#a32541}
+.pill.pass,.fixed{color:#026e60;background:#daf6ee}
+.error,.resumed,.unknown{color:#8d5304;background:#fff0cf}
+.persistent{color:#733997;background:#f3eafe}
+.pill.clear{color:#516578}
+.card{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 2px 4px #21497605;min-width:0}
+#strip{padding:20px 24px}
+.legend{gap:16px;font-size:12px;color:var(--muted)}
+.legend i{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:6px}
+.good{background:#c5ede5;color:#006a5e}
+.bad{background:#d43c5b;color:#fff}
+.gap{background:#fbe6b9;color:#885400}
+#releases{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:7px;margin:14px 0 0}
+.commit{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:8px 1px 7px;border-radius:9px;background:#f5f8fb;border:1px solid #e6edf2}
+.commit .num{font-size:11px;color:var(--muted);font-weight:500}
+.commit .slug{font-size:11px;color:#52667c;margin-top:2px}
+.commit strong{font-size:19px;font-weight:700;letter-spacing:-.7px}
+.commit .bar{height:5px;border-radius:4px;width:73%;margin-top:3px;background:#2eb8a3}
+.commit.block .bar{background:#e54e69}.commit.error .bar{background:#e4a339}
+.commit[aria-pressed=true]{background:#122d44;border-color:#122d44;color:#fff}
+.commit[aria-pressed=true] span{color:#c6d7e6}
+#releaseInfo{font-size:13px;margin-top:14px;flex-wrap:wrap;justify-content:start;color:var(--muted)}
+#releaseInfo code{overflow-wrap:anywhere;color:var(--ink)}
+#pager{margin-left:auto;display:flex;gap:6px}
+.step{border:1px solid var(--line);border-radius:6px;font-size:16px;width:32px;height:29px;background:#fff}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,26%);gap:18px;align-items:start;margin-top:18px}
+#grid{overflow:hidden}
+.filters{padding:20px 22px}
+select{border:1px solid #d4dfe9;border-radius:8px;padding:9px;background:#fff}
+#trend .head,#trend .line{display:grid;grid-template-columns:minmax(182px,1.1fr) 98px minmax(0,2fr);align-items:center;padding:0 22px;gap:10px}
+#trend .head{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);min-height:34px;background:#f4f7fa;border-block:1px solid var(--line)}
+#trend .line{padding-block:10px;border-bottom:1px solid #edf1f5;min-height:64px}
+#trend .line.active{background:#f1f8fb;box-shadow:inset 4px 0 #0f8792}
+.label{font-size:13px;font-weight:650;overflow-wrap:anywhere}
+.label small{display:block;color:var(--muted);font-size:11px;font-family:var(--mono);font-weight:400;margin-top:2px}
+.tape{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:4px;align-items:center;text-align:center}
+.head .tape b{font-weight:500;letter-spacing:0}
+.head .tape .current{color:var(--ink);font-weight:bold}
+.cell{height:29px;border-radius:5px;display:grid;place-items:center;font-size:13px}
+.cell.good{color:#267e72;background:#d4f2eb;font-size:12px}
+.cell[aria-pressed=true]{outline:2px solid #112a40;outline-offset:1px}
+.end{padding:14px 22px;color:var(--muted);font-size:12px}
+#reset,#jump{color:var(--sea)}
+#panel{padding:22px;position:sticky;top:12px}
+#panel h3{margin:18px 0 4px}
+#panel p,#panel code{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+#panel .focus{padding:14px 15px;margin:17px 0;background:#f3f7fa;border-radius:9px}
+#panel .focus b{display:block;margin-top:4px}
+#panel .facts{margin:13px 0;font-size:13px;justify-content:space-between;gap:4px}
+#panel #fix{padding-top:15px;border-top:1px solid var(--line);margin-top:16px}
+#panel #fix p{margin-top:6px}
+#empty{padding:25px;text-align:center}
+footer{font-size:12px;color:var(--muted);padding:19px 2px}
+#problem{padding:28px}
+#paper{display:none}
+@media(max-width:1180px){
+ .workspace{grid-template-columns:1fr 292px;gap:12px}
+ .filters{align-items:flex-start;flex-direction:column}
+ #trend .head,#trend .line{grid-template-columns:minmax(150px,1fr) 85px minmax(0,1.6fr);padding-inline:15px;gap:5px}
+ .metric{min-width:95px;padding:0 17px}
+ #panel{padding:17px}
+}
+@media(max-width:940px){
+ .workspace{grid-template-columns:1fr}
+ .intro{align-items:flex-start;flex-direction:column}
+ .metrics{width:100%}.metric{flex:1;min-width:0}.metric:first-child{padding-left:0;border:0}
+ #panel{position:static}.filters{flex-direction:row;align-items:center}
+ .brand span{display:none}
+}
+@media(max-width:640px){
+ nav{padding:12px 0}.brand{font-size:16px;gap:6px}.brand svg{width:25px}.action{padding:10px}.action span{display:none}
+ main{padding-top:22px}.metric{padding:0 8px}.metric:last-child{padding-right:0}
+ .metric b{font-size:26px}.metric span{font-size:11px}.intro{gap:17px;padding-bottom:18px}
+ #strip,.filters{padding:15px 14px}.filters,#strip>.between:first-child,footer.between{flex-direction:column;align-items:start}
+ .legend{gap:12px}.controls{gap:6px;width:100%}select{min-width:0;flex:1;padding:8px 3px;font-size:12px}
+ #releases{gap:4px}.commit .slug{display:none}#releaseInfo code{font-size:11px}
+ #trend .line,#trend .head{grid-template-columns:1fr auto;gap:8px}
+ #trend .tape{grid-column:1/-1}.head>span{display:none}#trend .head{display:block;padding:9px 15px}
+ .end{padding:12px 15px}
+}
+@media print{
+ body{background:white;font-size:11px}header,.workspace,#strip,.metrics,footer{display:none!important}
+ .wrap{width:100%}#paper{display:block}#paper article{padding:10px 0;break-inside:avoid;border-top:1px solid #ccc}
+}
+</style>
+</head>
+<body>
+<header><nav class="wrap" aria-label="Report actions">
+ <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true"><path d="M4 22V8L15 3L26 8V22L15 27Z" stroke="#fff" stroke-width="2"/><path d="m9 15 4 4 8-9" stroke="#69ebca" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>AI Endpoint Gate<span>Release history</span></div>
+ <div class="tools"><button id="print" class="action" aria-label="Print history" title="Print history"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6z"/></svg><span>Print</span></button>
+ <button id="export" class="action strong" aria-label="Export CSV" title="Export CSV"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span>Export CSV</span></button></div>
+</nav></header>
+<main class="wrap">
+<noscript>Use the included summary and CSV, or enable JavaScript for the timeline.</noscript>
+<section id="problem" class="card" hidden></section>
+<div id="app" hidden>
+<div class="intro">
+ <div><div class="kicker"><i class="dot"></i><span id="mode"></span></div>
+ <h1>Release history</h1><p id="context"></p></div>
+ <div id="metrics" class="metrics" aria-label="Latest release"></div>
+</div>
+<section class="card" id="strip" aria-label="Release selector">
+ <div class="between"><h2>Failed checks by release</h2>
+ <div class="legend"><span><i class="good"></i>Pass</span><span><i class="bad"></i>Failure</span><span><i class="gap"></i>Gap</span></div></div>
+ <div id="releases"></div>
+ <div class="between" id="releaseInfo"><span id="verdict"></span><code id="sha"></code><span id="counts"></span>
+ <div id="pager"><button class="step" id="prev" aria-label="Earlier releases">←</button><button class="step" id="next" aria-label="Later releases">→</button></div></div>
+</section>
+<div class="workspace">
+ <section id="grid" class="card">
+ <div class="between filters"><h2>Check history</h2>
+ <div class="controls">
+ <select id="target" aria-label="Filter by target"><option value="">All targets</option></select>
+ <select id="filter" aria-label="Filter checks">
+ <option value="issues">Any failure</option><option value="latest">Failing now</option><option value="returned">Returned</option><option value="fixed">Fixed</option><option value="gaps">Coverage gaps</option><option value="all">All checks</option>
+ </select></div></div>
+ <div id="trend"></div>
+ <div id="empty" hidden>No checks match these filters.</div>
+ <div class="end"><span id="shown" aria-live="polite"></span><button id="reset">Show all checks</button></div>
+ </section>
+ <aside class="card" id="panel" aria-label="Check details" aria-live="polite"></aside>
+</div>
+<section id="paper"></section>
+<footer class="between"><span id="version"></span><span>Change labels compare the last two releases. First failures are limited to this window.</span></footer>
+</div>
+</main>
+<script type="application/json" id="data">@@DATA@@</script>
+<script>@@JS@@</script>
+</body></html>

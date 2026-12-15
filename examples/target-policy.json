@@ -1,0 +1,8 @@
+{
+  "format": "aigate-matrix-policy/v1",
+  "defaults": {"min_trials": 3},
+  "targets": {
+    "edge": {},
+    "cloud": {"min_trials": 5}
+  }
+}

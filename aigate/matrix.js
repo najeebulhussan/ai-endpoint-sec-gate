@@ -102,11 +102,13 @@ function overview() {
   const setting = s => $("settings").append(element("p","",s));
   if (run.revision) setting("Commit " + run.revision);
   setting("All named targets must pass. A missing or invalid capture takes precedence over a failed check. The totals include only completed evaluations.");
-  setting("Minimums · " + plural(policy.min_trials,"trial") + " · " + plural(policy.min_garak_evaluations,"garak evaluation") + " · " + plural(policy.min_garak_scores,"score") + " · Baseline " + (policy.require_baseline ? "required" : "optional"));
+  const minimums = rule => [plural(rule.min_trials,"trial"), plural(rule.min_garak_evaluations,"garak evaluation"), plural(rule.min_garak_scores,"score"), "baseline " + (rule.require_baseline ? "required" : "optional")].join(" · ");
+  setting("Shared minimums · " + minimums(policy));
   setting("Each fraction is failed observations divided by total observations. Differences include changes in sample count. An imported garak report counts once per target.");
   for (const [name,item] of entries) {
     const details = item.error || [plural(item.trials,"trial"),item.garak ? plural(item.garak.total,"imported score") : "no report import",item.comparison ? "baseline " + item.comparison.revision : "no baseline"].join(" · ");
     setting(name + " · " + details);
+    setting(name + " minimums · " + minimums(run.effective_policies[name]));
   }
 }
 function showDetail() {
