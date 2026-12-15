@@ -166,7 +166,6 @@ def junit(report):
 
 
 def write_reports(folder: Path, report: dict, anchor: str | None):
-    folder.mkdir(parents=True, exist_ok=True)
     payloads = {
         "junit.xml": junit(report),
         "report.html": render(report),
@@ -174,6 +173,11 @@ def write_reports(folder: Path, report: dict, anchor: str | None):
         "summary.md": summary(report),
         "gate.json": json.dumps(report, indent=2) + "\n",
     }
+    publish(folder, payloads)
+
+
+def publish(folder: Path, payloads: dict[str, str]):
+    folder.mkdir(parents=True, exist_ok=True)
     # Publish the verdict last. Never truncate through an existing symlink.
     with tempfile.TemporaryDirectory(dir=folder) as staging:
         for name, text in payloads.items():

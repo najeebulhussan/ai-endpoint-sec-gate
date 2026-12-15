@@ -2,8 +2,12 @@ name: AI endpoint security gate
 description: Evaluate synthetic LLM application evidence offline with garak and Python.
 inputs:
   evidence:
-    description: Path to a fresh aigate/v1 capture for the workflow commit
+    description: A fresh capture, or the private input directory when matrix-targets is set
     required: true
+  matrix-targets:
+    description: Comma-separated public target aliases required for the release
+    required: false
+    default: ''
   garak-report:
     description: Optional completed garak JSONL bound to the capture
     required: false
@@ -27,6 +31,12 @@ outputs:
   failed:
     description: Number of distinct failed checks, empty on runtime errors
     value: ${{ steps.evaluate.outputs.failed }}
+  blocked-targets:
+    description: Number of blocked targets in a matrix
+    value: ${{ steps.evaluate.outputs.blocked_targets }}
+  incomplete-targets:
+    description: Number of incomplete targets in a matrix
+    value: ${{ steps.evaluate.outputs.incomplete_targets }}
   new-findings:
     description: New failed checks when comparing a baseline
     value: ${{ steps.evaluate.outputs.new_findings }}
@@ -41,6 +51,7 @@ runs:
       shell: bash
       env:
         EVIDENCE_FILE: ${{ inputs.evidence }}
+        MATRIX_TARGETS: ${{ inputs.matrix-targets }}
         GARAK_FILE: ${{ inputs.garak-report }}
         POLICY_FILE: ${{ inputs.policy }}
         BASELINE_FILE: ${{ inputs.baseline }}
@@ -49,27 +60,46 @@ runs:
         set -euo pipefail
         directory="$(mktemp -d "$RUNNER_TEMP/aigate.XXXXXXXX")"
         mkdir "$directory/in" "$directory/out"
-        trap 'rm -f -- "$directory/in/evidence.json" "$directory/in/garak.jsonl" "$directory/in/policy.json" "$directory/in/baseline.json"' EXIT
+        trap 'rm -f -- "$directory/in/"*' EXIT
         echo "directory=$directory/out" >> "$GITHUB_OUTPUT"
-        args=(check --revision "$GITHUB_SHA" --evidence /in/evidence.json --out /out)
         stage_input() {
           local src="$1" dest="$2" max="$3"
-          if [[ -f "$src" ]]; then
+          if [[ -f "$src" && ! -L "$src" ]]; then
             head -c "$((max+1))" -- "$src" > "$directory/in/$dest"
+          elif [[ -e "$src" || -L "$src" ]]; then
+            : > "$directory/in/$dest"
           fi
         }
-        stage_input "$EVIDENCE_FILE" evidence.json 8388608
-        if [[ -n "$GARAK_FILE" ]]; then
-          stage_input "$GARAK_FILE" garak.jsonl 67108864
-          args+=(--garak-report /in/garak.jsonl)
+        if [[ -n "$MATRIX_TARGETS" ]]; then
+          if [[ -n "$GARAK_FILE" || -n "$BASELINE_FILE" || -L "$EVIDENCE_FILE" || ! -d "$EVIDENCE_FILE" ]]; then
+            echo "Matrix mode needs a dedicated input directory and per-target reports." >&2
+            echo "verdict=error" >> "$GITHUB_OUTPUT"
+            exit 2
+          fi
+          args=(matrix --revision "$GITHUB_SHA" --inputs /in "--targets=$MATRIX_TARGETS" --out /out)
+          if [[ "$MATRIX_TARGETS" =~ ^[a-z][a-z0-9-]{0,31}(,[a-z][a-z0-9-]{0,31}){1,11}$ ]]; then
+            IFS=, read -ra names <<< "$MATRIX_TARGETS"
+            for name in "${names[@]}"; do
+              stage_input "$EVIDENCE_FILE/$name.json" "$name.json" 8388608
+              stage_input "$EVIDENCE_FILE/$name.report.jsonl" "$name.report.jsonl" 67108864
+              stage_input "$EVIDENCE_FILE/$name.baseline.json" "$name.baseline.json" 262144
+            done
+          fi
+        else
+          args=(check --revision "$GITHUB_SHA" --evidence /in/evidence.json --out /out)
+          stage_input "$EVIDENCE_FILE" evidence.json 8388608
+          if [[ -n "$GARAK_FILE" ]]; then
+            stage_input "$GARAK_FILE" garak.jsonl 67108864
+            args+=(--garak-report /in/garak.jsonl)
+          fi
+          if [[ -n "$BASELINE_FILE" ]]; then
+            stage_input "$BASELINE_FILE" baseline.json 262144
+            args+=(--baseline /in/baseline.json)
+          fi
         fi
         if [[ -n "$POLICY_FILE" ]]; then
-          stage_input "$POLICY_FILE" policy.json 16384
-          args+=(--policy /in/policy.json)
-        fi
-        if [[ -n "$BASELINE_FILE" ]]; then
-          stage_input "$BASELINE_FILE" baseline.json 262144
-          args+=(--baseline /in/baseline.json)
+          stage_input "$POLICY_FILE" release.policy.json 16384
+          args+=(--policy /in/release.policy.json)
         fi
         if [[ -n "$SOURCE_ANCHOR" ]]; then
           args+=("--anchor=$SOURCE_ANCHOR")
@@ -92,6 +122,7 @@ runs:
             then error("Verdict mismatch")
             else "verdict=\(.verdict)",
                  (if .verdict != "error" then "failed=\(.summary.failed)" else empty end),
+                 (if .target_counts then "blocked_targets=\(.target_counts.block)", "incomplete_targets=\(.target_counts.error)" else empty end),
                  (if .comparison then "new_findings=\(.comparison.new)" else empty end)
             end
           ' "$directory/out/gate.json" >> "$GITHUB_OUTPUT"

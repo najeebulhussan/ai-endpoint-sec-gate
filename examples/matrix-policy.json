@@ -1,0 +1,4 @@
+{
+  "format": "aigate-policy/v1",
+  "min_trials": 3
+}

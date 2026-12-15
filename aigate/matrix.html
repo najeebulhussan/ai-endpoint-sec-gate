@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-@@HASH@@'; base-uri 'none'; form-action 'none'">
+<title>Release matrix · AI Endpoint Gate</title>
+<style>
+:root{--ink:#12253a;--sub:#576a80;--line:#e3e9ef;--bg:#f4f7fa;--green:#087a66;--teal:#0e917b;--red:#b12742;--amber:#955605;--mono:ui-monospace,"Cascadia Code",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg);font:14px/1.5 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,select{font:inherit;color:inherit;border:0;cursor:pointer}
+button{background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:600;padding:0;transition:background .22s cubic-bezier(.2,.72,.25,1),box-shadow .22s}
+button:focus-visible,select:focus-visible,summary:focus-visible,.scroll:focus-visible{outline:3px solid #4388f4;outline-offset:1px}
+button:active{transform:scale(.98)}button svg{flex:none}
+h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.15;letter-spacing:-.035em}
+.wrap{max-width:1390px;width:92%;margin:auto}
+header{background:#102437;color:#fff}
+nav,.brand,.row,.tools,.between,.tag,.intro,.counts,.filter,.summary,.stats,footer,.legend{display:flex;align-items:center}
+nav,.between,.intro,footer{justify-content:space-between}
+nav{padding:17px 0}.brand{gap:11px;font-size:18px;font-weight:710;letter-spacing:-.6px}.brand span{font-weight:450;font-size:14px;color:#c2d0df;letter-spacing:0;border-left:1px solid #405266;padding-left:19px;margin-left:7px}
+.tools{gap:10px}.action{border-radius:10px;padding:10px 15px;background:#ffffff10;box-shadow:inset 0 0 0 1px #ffffff28}.action:hover{background:#ffffff24}
+.strong{background:#fff;color:#14283b}.strong:hover{background:#d8f4ef}
+main{padding-top:31px}
+.intro{gap:28px;padding:0 2px 28px}
+.overline,.badge,.code,.mono,.tag,.sm{font-family:var(--mono)}
+.overline{font-size:11px;text-transform:uppercase;letter-spacing:1.3px;font-weight:600;color:var(--sub)}
+#eyebrow{display:flex;align-items:center;gap:8px}
+#eyebrow:before{content:"";width:7px;height:7px;border-radius:50%;background:#60829f}
+h1{font-size:clamp(32px,3.1vw,44px);margin:9px 0 6px;letter-spacing:-1.65px}
+.caption{color:var(--sub);font-size:15px}
+.summary{gap:16px;padding:19px 22px;background:#fff;border-radius:16px;box-shadow:0 1px 2px #1628410b,0 0 0 1px #1628410a;min-width:340px}
+.large{font-size:32px;line-height:1.1;letter-spacing:-1.5px;font-weight:660;white-space:nowrap}
+.large small{font-size:18px;color:var(--sub);font-weight:500;letter-spacing:-.3px}
+#meter{display:flex;gap:4px;margin:7px 0}
+#meter span{height:8px;flex:1;border-radius:3px;background:var(--teal)}
+#meter .block{background:#e85d71}#meter .error{background:#e5a23e}
+.counts{gap:13px;color:var(--sub);font-weight:500;font-size:12px}.counts b{color:var(--ink)}
+.flex{flex:1}
+.work{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,29%);gap:20px;align-items:start}
+.panel{background:white;border-radius:18px;box-shadow:0 3px 11px #182b4207,0 0 0 1px #182b420e;overflow:hidden}
+.heading{padding:18px 21px;gap:12px;flex-wrap:wrap}
+h2{font-size:20px;font-weight:670}
+.filter{background:#edf2f6;padding:4px;border-radius:11px;gap:3px;max-width:100%}
+.filter button{padding:7px 12px;border-radius:8px;white-space:nowrap;font-size:12px;color:var(--sub)}
+.filter button:hover{background:#e1e8f0}.filter button[aria-pressed=true]{background:#fff;color:#102842;box-shadow:0 2px 3px #1b334019}
+.scroll{overflow:auto;scrollbar-width:thin;scrollbar-color:#b6c7d4 transparent;padding-bottom:3px}
+table{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed}
+th,td{padding:4px;text-align:center;font-size:13px}
+td:last-child,th:last-child{padding-right:13px}
+thead th{vertical-align:middle;background:#f6f9fb;border-block:1px solid var(--line);padding-block:11px}
+thead th:first-child{background:#f6f9fb}
+th:first-child{position:sticky;left:0;text-align:left;z-index:1;width:270px;padding-left:20px;box-shadow:1px 0 0 var(--line)}
+tbody th:first-child{background:white}
+tbody tr:first-child :is(td,th){padding-top:11px}
+tbody tr:last-child :is(td,th){padding-bottom:11px}
+tbody tr.current th:first-child{box-shadow:inset 3px 0 #324f9a,1px 0 0 var(--line);background:#f3f6fd}
+tbody th{font-weight:600}
+.code{font-size:10.5px;letter-spacing:.1px;color:var(--sub);font-weight:500}
+.casetitle{font-size:13px;font-weight:620;display:block;line-height:1.32}
+.colname{overflow-wrap:anywhere;font-weight:650;display:block}
+.key{font-size:11px;display:flex;justify-content:center;align-items:center;gap:5px;font-weight:540;margin-top:3px;color:var(--sub)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--teal)}
+.dot.pass{background:#0e917b}.dot.block{background:#df4f64}.dot.error{background:#d59234}.dot.na{background:#a3b3c5}
+.cell{width:100%;gap:5px;min-height:39px;border-radius:8px;font-weight:600;line-height:1.2;font-family:var(--mono);font-size:12px}
+.pass{background:#e5f6f0;color:#086854}.fail,.block{background:#ffe8ea;color:var(--red)}
+.error{background:#fff1da;color:var(--amber)}.na{background:#f0f3f7;color:#687a8d}
+.cell.fail{font-size:13px}.cell:hover{box-shadow:inset 0 0 0 1px currentColor}.cell[aria-pressed=true]{box-shadow:inset 0 0 0 2px currentColor}
+#pager{gap:8px;padding:0 15px 13px;font-size:12px;color:var(--sub)}
+#pager button{padding:6px 10px;background:#edf2f7;border-radius:7px;font-size:12px}
+#pager button:disabled{opacity:.45;cursor:default}
+.legend{padding:15px 19px;border-top:1px solid var(--line);color:var(--sub);font-size:12px;gap:18px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+#shown{margin-left:auto}
+.detail{padding:23px;position:sticky;top:16px}
+.tag{font-size:11px;font-weight:650;letter-spacing:.4px;text-transform:uppercase;padding:4px 9px;border-radius:6px}
+select{background:#f3f6f9;padding:8px;border-radius:9px;font-weight:620;font-size:14px;max-width:65%}
+h3{font-size:24px;margin-top:20px;letter-spacing:-.7px;font-weight:670}
+.detail p{font-size:14px;color:#4d6076;margin-top:6px;line-height:1.55}
+.detail .mono{font-size:12px}
+.detail .stats{justify-content:space-between;margin:22px 0 10px;font-size:13px;font-weight:600}
+.trials{display:flex;gap:4px}
+.trial{flex:1;height:10px;border-radius:2px;background:#23a289}
+.trial.fail{background:#e45468}
+.divider{height:1px;background:var(--line);margin:21px 0}
+.notice{background:#eef4fc;border-radius:12px;padding:15px;margin-top:18px}
+.notice p,.notice .overline{color:#2b4a79}
+#single{display:flex;width:100%;border-radius:10px;box-shadow:inset 0 0 0 1px #d7e2ec;margin-top:20px;padding:11px;font-size:13px}
+#single:hover{background:#f7fafc}
+#empty{padding:27px;color:var(--sub);text-align:center}
+#about{padding:18px 21px;margin-top:20px;overflow-wrap:anywhere}#about p{margin-top:10px;color:var(--sub)}
+summary{cursor:pointer;font-weight:600}
+footer{padding:20px 0 33px;font-size:12px;color:var(--sub);gap:10px}
+[hidden],#printout{display:none!important}
+@media(max-width:1120px){.work{grid-template-columns:100%}.detail{position:relative;top:0}.scroll{max-height:68vh}.summary{min-width:300px}.wrap{width:94%}}
+@media(max-width:720px){.wrap{width:calc(100% - 28px)}.brand span,.action span{display:none}.brand{font-size:16px;gap:6px}.action{padding:10px}.tools{gap:7px}
+nav{padding:13px 0}main{padding-top:23px}.intro{align-items:stretch;flex-direction:column;gap:18px;padding:0 0 20px}
+.summary{min-width:0;padding:15px}.large{font-size:28px}.counts{gap:9px;font-size:11px}
+.heading{padding:16px 14px 13px}h2{font-size:18px}.filter{width:100%}.filter button{flex:1;padding-inline:6px}
+th:first-child{width:143px;padding-left:12px}.casetitle{font-size:12px}.code{font-size:10px}.legend{gap:11px;padding:12px}.legend span{font-size:11px}
+.caption{font-size:14px}#shown{margin:0}.detail{padding:18px}.work{gap:14px}#about{font-size:13px;margin-top:14px}.colname{font-size:12px}
+footer{font-size:11px}.cell{min-height:45px}#detail{scroll-margin-top:12px}}
+@media(prefers-reduced-motion:no-preference){.intro,.work{animation:rise .38s cubic-bezier(.21,.8,.37,1) both}@keyframes rise{from{opacity:0;transform:translateY(6px)}}}
+@media print{header,.work,footer,#about{display:none!important}body{background:white;color:black}.wrap{width:100%}.intro{padding:0}.summary{box-shadow:none}#printout{display:block!important}article{padding-top:20px;break-inside:avoid}article p{margin-top:6px}}
+</style>
+</head>
+<body>
+<header><nav class="wrap" aria-label="Report actions">
+ <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true"><path d="M4 22V8L15 3L26 8V22L15 27Z" stroke="#fff" stroke-width="2"/><path d="m9 15 4 4 8-9" stroke="#69ebca" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>AI Endpoint Gate<span>Release matrix</span></div>
+ <div class="tools"><button id="print" class="action" aria-label="Print review" title="Print review"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6z"/></svg><span>Print</span></button>
+ <button id="export" class="action strong" aria-label="Export CSV" title="Export CSV"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span>Export CSV</span></button></div>
+</nav></header>
+<main class="wrap">
+ <noscript><pre>@@FALLBACK@@</pre></noscript>
+ <section class="intro">
+  <div><p class="overline" id="eyebrow"></p><h1 id="verdict"></h1><p id="desc" class="caption"></p></div>
+  <div class="summary" id="summary">
+   <div class="large" id="ratio"></div>
+   <div class="flex"><div class="overline">Targets passed</div><div id="meter"></div><div id="counts" class="counts"></div></div>
+  </div>
+ </section>
+ <div class="work" id="work">
+  <section class="panel">
+   <div class="heading between"><h2>Target comparison</h2><div class="filter" id="filters" role="group" aria-label="Filter checks"></div></div>
+   <div id="pager" class="between" hidden><button type="button" id="prev">‹ Previous</button><span id="position"></span><button type="button" id="next">Next ›</button></div>
+   <div class="scroll" tabindex="0" aria-label="Scrollable target results" role="region">
+    <table aria-label="Checks by target"><thead id="heads"></thead><tbody id="results"></tbody></table>
+   </div>
+   <p id="empty" hidden>No checks match this filter.</p>
+   <div class="legend"><span><i class="dot"></i>Passed</span><span><i class="dot block"></i>Failed trials</span><span><i class="dot error"></i>Error</span><span><i class="dot na"></i>Not scored</span><span role="status" id="shown"></span></div>
+  </section>
+  <aside class="panel detail" id="detail" aria-label="Selected result">
+    <div class="between"><select id="target" aria-label="View target"></select><span id="tag" class="tag"></span></div>
+    <div id="insight" aria-live="polite"></div>
+    <button id="single">Download target JSON</button>
+  </aside>
+ </div>
+ <details id="about" class="panel"><summary>Evidence and release policy</summary><div id="settings"></div></details>
+ <div id="printout"></div>
+ <footer><span id="version"></span><span>Offline report · Sanitized results</span></footer>
+</main>
+<script type="application/json" id="data">@@DATA@@</script>
+<script>@@JS@@</script>
+</body>
+</html>
