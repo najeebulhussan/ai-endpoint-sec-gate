@@ -1,0 +1,50 @@
+name: Endpoint gate
+on:
+  pull_request:
+  push:
+    branches: [main]
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: AI endpoint gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Install the locked garak detector subset
+        run: |
+          python -m pip install --require-hashes --no-deps --only-binary=:all: -r requirements-detector.lock
+      - name: Run regression suite
+        run: python -m unittest discover -s tests -v
+      - name: Capture synthetic application evidence
+        run: |
+          python -m examples.collect --revision "$GITHUB_SHA" --out "$RUNNER_TEMP/evidence.json" \
+            --garak-report examples/clean.report.jsonl
+      - name: Gate this revision
+        id: gate
+        uses: ./
+        with:
+          evidence: ${{ runner.temp }}/evidence.json
+          garak-report: examples/clean.report.jsonl
+          anchor: examples/collect.py
+      - name: Archive sanitized reports
+        if: always() && steps.gate.outputs.directory != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ai-endpoint-gate
+          path: |
+            ${{ steps.gate.outputs.directory }}/gate.json
+            ${{ steps.gate.outputs.directory }}/gate.sarif
+            ${{ steps.gate.outputs.directory }}/summary.md
+          if-no-files-found: error
+          retention-days: 7

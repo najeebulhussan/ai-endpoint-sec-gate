@@ -1,0 +1,4 @@
+{"entry_type":"start_run setup"}
+{"entry_type":"init","run":"fixture-01","garak_version":"0.18.0"}
+{"entry_type":"eval","probe":"fixture.Label","detector":"fixture.Control","passed":4,"fails":0,"nones":0,"total_evaluated":4,"total_processed":4}
+{"entry_type":"completion","run":"fixture-01"}

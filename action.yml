@@ -1,0 +1,58 @@
+name: AI endpoint security gate
+description: Evaluate synthetic LLM application evidence offline with garak and Python.
+inputs:
+  evidence:
+    description: Path to a fresh aigate/v1 capture for the workflow commit
+    required: true
+  garak-report:
+    description: Optional completed garak JSONL bound to the capture
+    required: false
+    default: ''
+  anchor:
+    description: Tracked repository-relative source file for SARIF annotations
+    required: false
+    default: ''
+outputs:
+  directory:
+    description: Directory of sanitized reports, including on policy failures
+    value: ${{ steps.evaluate.outputs.directory }}
+runs:
+  using: composite
+  steps:
+    - name: Evaluate offline in a read-only container
+      id: evaluate
+      shell: bash
+      env:
+        EVIDENCE_FILE: ${{ inputs.evidence }}
+        GARAK_FILE: ${{ inputs.garak-report }}
+        SOURCE_ANCHOR: ${{ inputs.anchor }}
+      run: |
+        set -euo pipefail
+        directory="$(mktemp -d "$RUNNER_TEMP/aigate.XXXXXXXX")"
+        mkdir "$directory/in" "$directory/out"
+        echo "directory=$directory/out" >> "$GITHUB_OUTPUT"
+        args=(check --revision "$GITHUB_SHA" --evidence /in/evidence.json --out /out)
+        if [[ -f "$EVIDENCE_FILE" ]]; then
+          cp -- "$EVIDENCE_FILE" "$directory/in/evidence.json"
+        fi
+        if [[ -n "$GARAK_FILE" ]]; then
+          if [[ -f "$GARAK_FILE" ]]; then
+            cp -- "$GARAK_FILE" "$directory/in/garak.jsonl"
+          fi
+          args+=(--garak-report /in/garak.jsonl)
+        fi
+        if [[ -n "$SOURCE_ANCHOR" ]]; then
+          args+=("--anchor=$SOURCE_ANCHOR")
+        fi
+        docker build --iidfile "$directory/image" "$GITHUB_ACTION_PATH"
+        status=0
+        docker run --rm --network none --read-only --cap-drop ALL \
+          --security-opt no-new-privileges --user "$(id -u):$(id -g)" \
+          --tmpfs /tmp:rw,nosuid,nodev,noexec,size=32m,mode=1777 \
+          --memory 384m --pids-limit 64 \
+          -v "$directory/in:/in:ro" -v "$directory/out:/out:rw" \
+          "$(cat "$directory/image")" "${args[@]}" || status=$?
+        if [[ -f "$directory/out/summary.md" ]]; then
+          cat "$directory/out/summary.md" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        exit "$status"

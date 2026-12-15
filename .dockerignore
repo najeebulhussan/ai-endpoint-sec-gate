@@ -1,0 +1,6 @@
+**
+!Dockerfile
+!requirements-detector.lock
+!aigate/
+!aigate/*.py
+**/__pycache__
