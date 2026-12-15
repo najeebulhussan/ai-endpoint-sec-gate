@@ -1,0 +1,7 @@
+{
+  "format": "aigate-policy/v1",
+  "min_trials": 3,
+  "min_garak_evaluations": 1,
+  "min_garak_scores": 4,
+  "require_baseline": false
+}

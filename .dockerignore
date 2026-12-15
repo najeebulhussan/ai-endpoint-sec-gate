@@ -3,4 +3,6 @@
 !requirements-detector.lock
 !aigate/
 !aigate/*.py
+!aigate/report.html
+!aigate/report.js
 **/__pycache__

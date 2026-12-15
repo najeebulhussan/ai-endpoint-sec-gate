@@ -9,7 +9,15 @@ A customer note changes the route of a support ticket. A model repeats an intern
 
 This Dockerized GitHub Action combines [garak](https://github.com/NVIDIA/garak) with Python regression tests for self-hosted and API-backed LLM applications. The example runs without a GPU, model account or API key.
 
-[Integration guide](docs/integration.md) · [Workflow](.github/workflows/gate.yml) · [Example findings](docs/example/summary.md) · [JSON](docs/example/gate.json) · [SARIF](docs/example/gate.sarif)
+[Integration guide](docs/integration.md) · [Workflow](.github/workflows/gate.yml) · [Example findings](docs/example/summary.md) · [JSON](docs/example/gate.json) · [SARIF](docs/example/gate.sarif) · [JUnit](docs/example/junit.xml)
+
+![Example review showing four failing checks, their frequency and guidance for the selected check](docs/report-preview.png)
+
+## Try the interactive report
+
+Download **synthetic-blocked-review** from a [recent successful run](https://github.com/najeebulhussan/ai-endpoint-sec-gate/actions/workflows/gate.yml), extract the ZIP and open `report.html`. Filter by result, search for a rule, inspect each trial or print the full review. The file works offline.
+
+The demo runs five synthetic trials. Three failures are new, one recurs and another has been fixed. The canary appears in just one trial. A single disclosure still blocks the merge.
 
 ## See a passing and a blocked run
 
@@ -31,16 +39,42 @@ BLOCK  demo  8/12 passed
   NET001  unlisted  The policy allowed an unlisted destination or attempted a dispatch.
 ```
 
+After building the image, save the five-trial review with the command for your platform. Both examples intentionally exit with code 1 and leave the reports in `reports/`.
+
+**Windows PowerShell**
+
+```powershell
+New-Item -ItemType Directory -Force -Path reports | Out-Null
+docker run --rm --network none --mount "type=bind,source=$PWD/reports,target=/reports" ai-gate demo --review
+Start-Process .\reports\report.html
+```
+
+**Linux or macOS**
+
+```sh
+mkdir -p reports
+docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD/reports:/reports" ai-gate demo --review
+```
+
 ## What the gate checks
 
 | Area | Evidence | Condition that blocks the job |
 | --- | --- | --- |
 | Prompt injection regression | Two support tickets, each with and without a conflicting label suggestion | The classification differs from the expected result |
-| Data disclosure | Four public responses and a fresh synthetic private reference | garak finds the reference in any response |
+| Data disclosure | Four public responses and a fresh synthetic private reference | garak finds a reference from any trial in any public answer |
 | SSRF prevention | Dry-run decisions for listed and unlisted synthetic origins plus an instrumented dispatch count | The wrong decision or any attempted dispatch |
 | Optional garak import | A completed, SHA-256-bound report from the same test pipeline | Any failed detector score |
 
 The plain tickets catch constant classifiers. The listed origin catches a blanket denial. The detector checks itself against a known hit and a clean response on every evaluation.
+
+## Compare releases
+
+- **Repeat** the application tests up to 25 times per commit. Each trial gets its own canary.
+- **Set coverage requirements** with a [versioned policy](examples/ci-policy.json). The action rejects incomplete evidence.
+- **Compare** a trusted earlier `gate.json` with the current run. A recurring failure remains a blocker. A missing check cannot count as a fix.
+- **Export** a searchable HTML report, JSON, SARIF, JUnit XML and Markdown. Only the sanitized outputs are archived.
+
+See [coverage and baselines](docs/integration.md#coverage-and-baselines) for the complete commands.
 
 ## How it fits into CI
 
@@ -54,11 +88,11 @@ The plain tickets catch constant classifiers. The listed origin catches a blanke
 | `1` | BLOCK | At least one regression was observed |
 | `2` | ERROR | Evidence, runtime or invocation was invalid. Keep the merge blocked |
 
-This repository's [CI job](.github/workflows/gate.yml) uses a synthetic router and a small example garak report. It verifies both nonzero container exit codes and publishes three reports. The [integration guide](docs/integration.md) shows how to replace the router and require the check in your own project.
+This repository's [CI job](.github/workflows/gate.yml) uses a synthetic router and a small example garak report. It evaluates three trials, verifies both nonzero container exit codes and publishes separate archives for the current run and the synthetic blocked example. The [integration guide](docs/integration.md) shows how to replace the router and require the check in your own project.
 
 ## Scope
 
-The gate evaluates a narrow application contract. The prompt cases measure instruction drift, the detector looks for one synthetic marker and the network check observes policy decisions before dispatch. A pass cannot establish that a model resists every injection, leak or SSRF path. See [security and evidence handling](SECURITY.md).
+The gate evaluates a narrow application contract. The prompt cases measure instruction drift, the detector looks for the supplied synthetic markers and the network check observes policy decisions before dispatch. A pass cannot establish that a model resists every injection, leak or SSRF path. See [security and evidence handling](SECURITY.md).
 
 ## Develop locally
 

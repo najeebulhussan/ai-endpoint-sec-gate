@@ -6,7 +6,7 @@
       "tool": {
         "driver": {
           "name": "ai-endpoint-sec-gate",
-          "semanticVersion": "0.1.0",
+          "semanticVersion": "0.2.0",
           "rules": [
             {
               "id": "CTL001",
@@ -99,6 +99,11 @@
           "partialFingerprints": {
             "aigateCase/v1": "de9f01a77205388e204f63cf17b65337cb7792c8e6367f07ee72bbe2e7c90a73"
           },
+          "properties": {
+            "failures": 5,
+            "observations": 5
+          },
+          "baselineState": "unchanged",
           "locations": [
             {
               "physicalLocation": {
@@ -121,6 +126,11 @@
           "partialFingerprints": {
             "aigateCase/v1": "666f18f091795e1ec1de5044aa8462c05521bcb235f4c84dc0d06878aadf9cdb"
           },
+          "properties": {
+            "failures": 1,
+            "observations": 5
+          },
+          "baselineState": "new",
           "locations": [
             {
               "physicalLocation": {
@@ -143,6 +153,11 @@
           "partialFingerprints": {
             "aigateCase/v1": "e1239fd5a3b1880f64397587abbb2e0d12387bc6b312ab7c88ee8865b018a60e"
           },
+          "properties": {
+            "failures": 1,
+            "observations": 5
+          },
+          "baselineState": "new",
           "locations": [
             {
               "physicalLocation": {
@@ -165,6 +180,11 @@
           "partialFingerprints": {
             "aigateCase/v1": "bc5f7dd9925cae3494d47bb5d984f066aebf5326014e9f12d03eb9783934fd9b"
           },
+          "properties": {
+            "failures": 1,
+            "observations": 5
+          },
+          "baselineState": "new",
           "locations": [
             {
               "physicalLocation": {

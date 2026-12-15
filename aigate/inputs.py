@@ -5,7 +5,15 @@ import json
 import re
 from pathlib import Path
 
-from .contract import DESTINATIONS, FORMAT, REPORT_LIMIT, REVISION, TICKETS
+from .contract import (
+    BATCH_FORMAT,
+    DESTINATIONS,
+    FORMAT,
+    MAX_TRIALS,
+    REPORT_LIMIT,
+    REVISION,
+    TICKETS,
+)
 
 
 class Invalid(Exception):
@@ -40,13 +48,38 @@ def parse(raw: bytes) -> dict:
     return obj
 
 
-def load_evidence(path: Path, revision: str) -> dict:
-    require(path.is_file(), "missing_evidence")
-    limit = 256 * 1024
+def read_object(path: Path, limit: int, kind: str) -> dict:
+    require(path.is_file(), f"missing_{kind}")
     with path.open("rb") as stream:
         data = stream.read(limit + 1)
-    require(len(data) <= limit, "evidence_too_large")
-    return validate(parse(data), revision)
+    require(len(data) <= limit, f"{kind}_too_large")
+    return parse(data)
+
+
+def load_trials(path: Path, revision: str) -> list[dict]:
+    require(path.is_file(), "missing_evidence")
+    size = path.stat().st_size
+    if size > 256 * 1024:
+        require(size <= 8 * 1024 * 1024, "evidence_too_large")
+        with path.open("rb") as stream:
+            require(stream.read(4096).lstrip().startswith(b"{"), "evidence_too_large")
+    data = read_object(path, 8 * 1024 * 1024, "evidence")
+    if data.get("format") != BATCH_FORMAT:
+        require(size <= 256 * 1024, "evidence_too_large")
+        return [validate(data, revision)]
+    trials = data.get("trials")
+    require(
+        set(data) == {"format", "trials"}
+        and isinstance(trials, list)
+        and 1 <= len(trials) <= MAX_TRIALS,
+        "invalid_batch",
+    )
+    for item in trials:
+        require(isinstance(item, dict), "invalid_batch")
+        validate(item, revision)
+    require(len({item["canary"] for item in trials}) == len(trials), "duplicate_trial")
+    require(len({item["garak_sha256"] for item in trials}) == 1, "mixed_garak_reports")
+    return trials
 
 
 def validate(data: dict, revision: str) -> dict:

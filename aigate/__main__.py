@@ -7,10 +7,10 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .checks import evaluate
-from .demo import demonstration
-from .inputs import Invalid, garak_totals, load_evidence, require, validate
+from .demo import demonstration, review_demo
+from .inputs import Invalid, garak_totals, load_trials, read_object, require, validate
 from .reports import build, write_reports
+from .review import aggregate, compare, enforce, policy_for
 
 
 def parser():
@@ -18,7 +18,15 @@ def parser():
     root.add_argument("--version", action="version", version=__version__)
     modes = root.add_subparsers(dest="mode", required=True)
     demo = modes.add_parser("demo", help="Run the in-process synthetic example", allow_abbrev=False)
-    demo.add_argument("--regression", action="store_true", help="Intentionally trigger a block")
+    scenarios = demo.add_mutually_exclusive_group()
+    scenarios.add_argument(
+        "--review",
+        action="store_true",
+        help="Compare a five-trial regression with a synthetic baseline",
+    )
+    scenarios.add_argument(
+        "--regression", action="store_true", help="Intentionally trigger a block"
+    )
     check = modes.add_parser(
         "check", help="Evaluate fresh application evidence", allow_abbrev=False
     )
@@ -33,6 +41,12 @@ def parser():
             type=Path,
             default=Path(os.environ.get("AIGATE_OUT", "reports")),
             help="Dedicated report directory",
+        )
+        cmd.add_argument(
+            "--policy", type=Path, help="Coverage requirements in aigate-policy/v1 JSON"
+        )
+        cmd.add_argument(
+            "--baseline", type=Path, help="Previous gate.json with matching mode and checks"
         )
         cmd.add_argument("--anchor", help="Tracked source path for SARIF annotations")
     return root
@@ -50,14 +64,32 @@ def main(argv=None):
                 "invalid_anchor",
             )
             anchor = args.anchor
+        policy = policy_for(args.policy)
+        baseline = read_object(args.baseline, 256 * 1024, "baseline") if args.baseline else None
         if args.mode == "demo":
-            data = validate(demonstration(args.regression), "0" * 40)
+            if args.review:
+                require(baseline is None, "demo_has_baseline")
+                trials, previous = review_demo()
+                baseline = build("demo", aggregate([previous], None))
+            else:
+                trials = [demonstration(args.regression)]
+            for data in trials:
+                validate(data, "0" * 40)
             totals = None
         else:
-            data = load_evidence(args.evidence, args.revision)
-            totals = garak_totals(args.garak_report, data["garak_sha256"])
+            trials = load_trials(args.evidence, args.revision)
+            totals = garak_totals(args.garak_report, trials[0]["garak_sha256"])
+        enforce(policy, trials, totals, baseline)
+        checks = aggregate(trials, totals)
+        changes = compare(checks, baseline, args.mode) if baseline is not None else None
         report = build(
-            args.mode, evaluate(data, totals), totals, revision=getattr(args, "revision", None)
+            args.mode,
+            checks,
+            totals,
+            revision=getattr(args, "revision", None),
+            trials=len(trials),
+            comparison=changes,
+            policy=policy,
         )
     except Invalid as exc:
         report = build(args.mode, [], error=str(exc))
@@ -75,6 +107,8 @@ def main(argv=None):
     print(f"{report['verdict'].upper()}  {args.mode}  {stats['passed']}/{stats['total']} passed")
     if report["error"]:
         print(f"  {report['error']}", file=sys.stderr)
+    if change := report["comparison"]:
+        print(f"  {change['new']} new / {change['recurring']} recurring / {change['fixed']} fixed")
     for item in report["findings"]:
         print(f"  {item['rule']}  {item['case']}  {item['message']}")
     return report["exit_code"]
