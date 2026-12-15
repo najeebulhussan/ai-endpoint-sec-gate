@@ -12,6 +12,12 @@ The example data is fictional. Each capture generates a new private marker. Neve
 - Load coverage policy and baseline files from trusted revisions. The comparison reads only the previous identities and statuses for classification, and validates the revision, verdict and counts. It never waives current failures.
 - The HTML report embeds the same sanitized data as the JSON report. It needs no server, analytics, remote fonts or provider credentials. Treat artifacts as public when running in a public repository.
 
+## Multi-target releases
+
+Review the required target list in the workflow. Use non-sensitive aliases because they appear in logs and exports. Keep the input directory private and separate from the published report directory. Keep each application adapter, target mapping and baseline under trusted change control.
+
+The matrix checks matching revisions, coverage and distinct synthetic markers. It cannot authenticate the provider, detect every form of replay, or guarantee the collector ran against the intended service. Each application is scored independently. Do not interpret the comparison as a test for cross-service isolation.
+
 ## Limits
 
 The gate covers four classification responses, one marker and two policy decisions per trial. It does not validate network routing, DNS or redirects. It does not detect every transformation of a secret. No live vulnerability discovery or URL fetching is part of the gate.

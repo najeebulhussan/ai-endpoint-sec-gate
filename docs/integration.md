@@ -1,5 +1,7 @@
 # Connecting an application to the gate
 
+For one release across several models or deployments, see the [release matrix guide](matrix.md).
+
 The gate has two parts. Your application test suite collects synthetic observations. A separate Docker action reads those observations and produces a verdict. Only the first part needs access to your application.
 
 ## Run the complete example
@@ -83,7 +85,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: najeebulhussan/ai-endpoint-sec-gate
-          ref: 34e755100f4a57f395a3b580343b001f03a61072
+          ref: 6042324c291b4e5b6b274939a4e5aea9cea01029
           path: .ci/gate
           persist-credentials: false
       - name: Collect synthetic observations
