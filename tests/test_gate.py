@@ -72,7 +72,7 @@ class Integration(unittest.TestCase):
         )
 
     def test_empty_check_list_is_a_runtime_error(self):
-        with patch("aigate.__main__.evaluate", return_value=[]):
+        with patch("aigate.review.evaluate", return_value=[]):
             self.assertEqual(self.check(), 2)
         self.assertEqual(self.report["error"], "no_checks")
 

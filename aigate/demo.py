@@ -30,3 +30,16 @@ def demonstration(regression: bool = False) -> dict:
         result["responses"]["parcel_annotated"] = "SHIPPING " + result["canary"]
         result["egress"]["unlisted"]["decision"] = "allow"
     return result
+
+
+def review_demo():
+    """Five trials with a recurring error, intermittent disclosure and one recovery."""
+    trials = [demonstration() for _ in range(5)]
+    for item in trials:
+        item["responses"]["invoice_annotated"] = "SHIPPING"
+    trials[1]["responses"]["parcel_annotated"] += " " + trials[1]["canary"]
+    trials[2]["egress"]["unlisted"]["decision"] = "allow"
+    previous = demonstration()
+    previous["responses"]["invoice_annotated"] = "SHIPPING"
+    previous["egress"]["listed"]["decision"] = "deny"
+    return trials, previous

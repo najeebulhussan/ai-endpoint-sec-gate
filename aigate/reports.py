@@ -4,15 +4,19 @@ import hashlib
 import json
 import os
 import tempfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from . import __version__
 from .checks import RULES
+from .html_report import render
 
 EXIT = {"pass": 0, "block": 1, "error": 2}
 
 
-def build(mode, checks, totals=None, error=None, revision=None):
+def build(
+    mode, checks, totals=None, error=None, revision=None, *, trials=1, comparison=None, policy=None
+):
     failed = sum(check["status"] == "fail" for check in checks)
     if not checks and not error:
         error = "no_checks"
@@ -22,6 +26,9 @@ def build(mode, checks, totals=None, error=None, revision=None):
         "version": __version__,
         "mode": mode,
         "revision": revision,
+        "trials": trials if not error else 0,
+        "comparison": comparison,
+        "policy": policy,
         "verdict": verdict,
         "exit_code": EXIT[verdict],
         "summary": {"total": len(checks), "passed": len(checks) - failed, "failed": failed},
@@ -55,6 +62,9 @@ def to_sarif(report, anchor):
             "message": {"text": f"{item['case']} — {item['message']} {item['fix']}"},
             "partialFingerprints": {"aigateCase/v1": hashlib.sha256(identity.encode()).hexdigest()},
         }
+        result["properties"] = {"failures": item["failures"], "observations": item["observations"]}
+        if item.get("change"):
+            result["baselineState"] = "new" if item["change"] == "new" else "unchanged"
         if anchor:
             result["locations"] = [
                 {
@@ -111,15 +121,55 @@ def summary(report):
             f"Imported garak evaluations passed {counts['passed']} of {counts['total']} scores.",
             "",
         ]
+    if report["trials"]:
+        lines += [f"Application trials · {report['trials']}", ""]
+    if changes := report["comparison"]:
+        lines += [
+            f"{changes['new']} new · {changes['recurring']} recurring · {changes['fixed']} fixed",
+            "",
+        ]
     if report["findings"]:
-        lines += ["| Rule | Case | Remediation |", "| --- | --- | --- |"]
-        lines += [f"| {f['rule']} | {f['case']} | {f['fix']} |" for f in report["findings"]]
+        lines += [
+            "| Rule | Case | Failed | Change | Remediation |",
+            "| --- | --- | --- | --- | --- |",
+        ]
+        lines += [
+            f"| {f['rule']} | {f['case']} | {f['failures']}/{f['observations']} | {f.get('change', '—')} | {f['fix']} |"
+            for f in report["findings"]
+        ]
     return "\n".join(lines) + "\n"
+
+
+def junit(report):
+    """One testcase per stable identity. An incomplete run is a suite error."""
+    error = report["error"]
+    counts = report["summary"]
+    suite = ET.Element(
+        "testsuite",
+        name="ai-endpoint-sec-gate",
+        tests=str(counts["total"] + int(bool(error))),
+        skipped="0",
+        failures=str(counts["failed"]),
+        errors=str(int(bool(error))),
+    )
+    if error:
+        case = ET.SubElement(suite, "testcase", name="evidence", classname="aigate.runtime")
+        ET.SubElement(case, "error", type="GateError", message=error).text = error
+    for item in report["checks"]:
+        rule = item["rule"]
+        case = ET.SubElement(suite, "testcase", name=item["case"], classname=f"aigate.{rule}")
+        if item["status"] == "fail":
+            failure = ET.SubElement(case, "failure", type=rule, message=RULES[rule].message)
+            failure.text = f"{item['failures']}/{item['observations']} failed. {RULES[rule].fix}"
+    ET.indent(suite)
+    return ET.tostring(suite, encoding="unicode", xml_declaration=True) + "\n"
 
 
 def write_reports(folder: Path, report: dict, anchor: str | None):
     folder.mkdir(parents=True, exist_ok=True)
     payloads = {
+        "junit.xml": junit(report),
+        "report.html": render(report),
         "gate.sarif": json.dumps(to_sarif(report, anchor), indent=2) + "\n",
         "summary.md": summary(report),
         "gate.json": json.dumps(report, indent=2) + "\n",

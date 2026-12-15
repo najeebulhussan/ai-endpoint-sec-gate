@@ -29,7 +29,7 @@ jobs:
       - name: Capture synthetic application evidence
         run: |
           python -m examples.collect --revision "$GITHUB_SHA" --out "$RUNNER_TEMP/evidence.json" \
-            --garak-report examples/clean.report.jsonl
+            --trials 3 --garak-report examples/clean.report.jsonl
       - name: Gate this revision
         id: gate
         uses: ./
@@ -37,6 +37,19 @@ jobs:
           evidence: ${{ runner.temp }}/evidence.json
           garak-report: examples/clean.report.jsonl
           anchor: examples/collect.py
+          policy: examples/ci-policy.json
+      - name: Validate the exported verdict and reports
+        env:
+          OUT: ${{ steps.gate.outputs.directory }}
+          VERDICT: ${{ steps.gate.outputs.verdict }}
+          FAILED: ${{ steps.gate.outputs.failed }}
+        run: |
+          test "$VERDICT" = pass
+          test "$FAILED" -eq 0
+          for file in gate.json gate.sarif junit.xml report.html summary.md; do
+            test -s "$OUT/$file"
+          done
+          jq -e '.trials == 3 and .summary.total == 13 and .garak.total == 4' "$OUT/gate.json"
       - name: Verify container block and error exit codes
         run: |
           docker build -q -t gate-contract .
@@ -48,6 +61,15 @@ jobs:
             test "$actual" -eq "$expected"
           }
           assert_exit 1 demo --regression
+          mkdir "$RUNNER_TEMP/review"
+          code=0
+          docker run --rm --network none --read-only --cap-drop ALL \
+            --user "$(id -u):$(id -g)" --tmpfs /tmp:rw,noexec,nosuid,mode=1777 \
+            -v "$RUNNER_TEMP/review:/reports" gate-contract demo --review || code=$?
+          test "$code" = 1
+          test -s "$RUNNER_TEMP/review/report.html"
+          jq -e '.verdict == "block" and .comparison.new == 3 and .comparison.fixed == 1' \
+            "$RUNNER_TEMP/review/gate.json"
           assert_exit 2 check --revision "$GITHUB_SHA" --evidence /missing.json
       - name: Archive sanitized reports
         if: always() && steps.gate.outputs.directory != ''
@@ -58,5 +80,14 @@ jobs:
             ${{ steps.gate.outputs.directory }}/gate.json
             ${{ steps.gate.outputs.directory }}/gate.sarif
             ${{ steps.gate.outputs.directory }}/summary.md
+            ${{ steps.gate.outputs.directory }}/junit.xml
+            ${{ steps.gate.outputs.directory }}/report.html
+          if-no-files-found: error
+          retention-days: 7
+      - name: Archive the synthetic blocked example
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: synthetic-blocked-review
+          path: ${{ runner.temp }}/review/
           if-no-files-found: error
           retention-days: 7

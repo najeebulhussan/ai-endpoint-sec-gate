@@ -96,3 +96,27 @@ def write_evidence(path: Path, data: dict) -> None:
     with path.open("x", encoding="utf-8") as stream:
         path.chmod(0o600)
         json.dump(data, stream, allow_nan=False)
+
+
+BATCH_FORMAT = "aigate/batch-v1"
+MAX_TRIALS = 25
+
+
+def capture_batch(
+    revision: str,
+    classify: Callable[[dict], str],
+    preview: Callable[[str], dict],
+    *,
+    trials: int,
+    garak_report: Path | None = None,
+) -> dict:
+    """Collect independent trials for one commit, sharing one optional report."""
+    if type(trials) is not int or not 1 <= trials <= MAX_TRIALS:
+        raise ValueError("Choose between 1 and 25 trials")
+    first = capture(revision, classify, preview, garak_report=garak_report)
+    items = [first]
+    for _ in range(trials - 1):
+        item = capture(revision, classify, preview)
+        item["garak_sha256"] = first["garak_sha256"]
+        items.append(item)
+    return {"format": BATCH_FORMAT, "trials": items}
