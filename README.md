@@ -9,9 +9,17 @@ A customer note changes the route of a support ticket. A model repeats an intern
 
 This Dockerized GitHub Action combines [garak](https://github.com/NVIDIA/garak) with Python regression tests for self-hosted and API-backed LLM applications. The example runs without a GPU, model account or API key.
 
-[Integration guide](docs/integration.md) · [Workflow](.github/workflows/gate.yml) · [Example findings](docs/example/summary.md) · [JSON](docs/example/gate.json) · [SARIF](docs/example/gate.sarif) · [JUnit](docs/example/junit.xml)
+[Release matrix](docs/matrix.md) · [Integration guide](docs/integration.md) · [Workflow](.github/workflows/gate.yml) · [Example findings](docs/example/summary.md) · [JSON](docs/example/gate.json) · [SARIF](docs/example/gate.sarif) · [JUnit](docs/example/junit.xml)
 
-![Example review showing four failing checks, their frequency and guidance for the selected check](docs/report-preview.png)
+## Compare required targets
+
+A model change can pass locally and fail on a different deployment. Check **2–12 targets** against the same revision and coverage requirements. The merge stays blocked if one target fails or its evidence is incomplete.
+
+![Four synthetic targets compared with the disclosure on trial four selected](docs/matrix-preview.png)
+
+Open **synthetic-release-matrix** from a [successful workflow run](https://github.com/najeebulhussan/ai-endpoint-sec-gate/actions/workflows/gate.yml) or run `python -m aigate matrix --demo --out reports` after [local setup](#develop-locally). The demo deliberately exits 1. Open `reports/report.html`, select a cell to inspect individual trials, or export the full matrix as CSV.
+
+[Connect your targets](docs/matrix.md) · [Review an individual run](docs/report-preview.png)
 
 ## Try the interactive report
 
@@ -88,7 +96,7 @@ See [coverage and baselines](docs/integration.md#coverage-and-baselines) for the
 | `1` | BLOCK | At least one regression was observed |
 | `2` | ERROR | Evidence, runtime or invocation was invalid. Keep the merge blocked |
 
-This repository's [CI job](.github/workflows/gate.yml) uses a synthetic router and a small example garak report. It evaluates three trials, verifies both nonzero container exit codes and publishes separate archives for the current run and the synthetic blocked example. The [integration guide](docs/integration.md) shows how to replace the router and require the check in your own project.
+This repository's [CI job](.github/workflows/gate.yml) uses a synthetic router and a small example garak report. It evaluates three trials, verifies both nonzero container exit codes and publishes separate single-target and matrix archives for clean and intentionally blocked runs. The [integration guide](docs/integration.md) shows how to replace the router and require the check in your own project.
 
 ## Scope
 

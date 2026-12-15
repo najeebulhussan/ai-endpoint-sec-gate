@@ -6,3 +6,6 @@
 !aigate/report.html
 !aigate/report.js
 **/__pycache__
+
+!aigate/matrix.html
+!aigate/matrix.js

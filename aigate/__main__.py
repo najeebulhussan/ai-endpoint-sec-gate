@@ -2,13 +2,20 @@
 
 import argparse
 import os
-import re
 import sys
 from pathlib import Path
 
-from . import __version__
+from . import __version__, matrix
 from .demo import demonstration, review_demo
-from .inputs import Invalid, garak_totals, load_trials, read_object, require, validate
+from .inputs import (
+    Invalid,
+    garak_totals,
+    load_trials,
+    read_object,
+    require,
+    validate,
+    validate_anchor,
+)
 from .reports import build, write_reports
 from .review import aggregate, compare, enforce, policy_for
 
@@ -35,7 +42,17 @@ def parser():
     check.add_argument(
         "--garak-report", type=Path, help="Completed garak JSONL bound during capture"
     )
-    for cmd in (demo, check):
+    multi = modes.add_parser(
+        "matrix", help="Gate a release across required targets", allow_abbrev=False
+    )
+    source = multi.add_mutually_exclusive_group(required=True)
+    source.add_argument("--demo", action="store_true", help="Run four synthetic candidates")
+    source.add_argument("--inputs", type=Path, help="Private directory of per-target captures")
+    multi.add_argument(
+        "--targets", help="Required comma-separated public aliases, e.g. studio,edge"
+    )
+    multi.add_argument("--revision", help="Expected commit SHA shared by all targets")
+    for cmd in (demo, check, multi):
         cmd.add_argument(
             "--out",
             type=Path,
@@ -45,25 +62,21 @@ def parser():
         cmd.add_argument(
             "--policy", type=Path, help="Coverage requirements in aigate-policy/v1 JSON"
         )
-        cmd.add_argument(
-            "--baseline", type=Path, help="Previous gate.json with matching mode and checks"
-        )
+        if cmd is not multi:
+            cmd.add_argument(
+                "--baseline", type=Path, help="Previous gate.json with matching mode and checks"
+            )
         cmd.add_argument("--anchor", help="Tracked source path for SARIF annotations")
     return root
 
 
 def main(argv=None):
     args = parser().parse_args(argv)
+    if args.mode == "matrix":
+        return matrix.execute(args)
     anchor = None
     try:
-        if args.anchor is not None:
-            require(
-                len(args.anchor) <= 240
-                and re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*", args.anchor)
-                and not {".", ".."}.intersection(args.anchor.split("/")),
-                "invalid_anchor",
-            )
-            anchor = args.anchor
+        anchor = validate_anchor(args.anchor)
         policy = policy_for(args.policy)
         baseline = read_object(args.baseline, 256 * 1024, "baseline") if args.baseline else None
         if args.mode == "demo":

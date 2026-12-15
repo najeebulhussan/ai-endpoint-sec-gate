@@ -200,3 +200,14 @@ def garak_totals(path: Path | None, expected: str | None) -> dict | None:
     require(complete and counts["evaluations"], "garak_incomplete")
     require(digest.hexdigest() == expected, "garak_digest_mismatch")
     return counts
+
+
+def validate_anchor(value):
+    if value is not None:
+        require(
+            len(value) <= 240
+            and re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*", value)
+            and not {".", ".."}.intersection(value.split("/")),
+            "invalid_anchor",
+        )
+    return value
